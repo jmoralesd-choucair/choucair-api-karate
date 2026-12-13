@@ -2,6 +2,11 @@
 
 Formato basado en versionamiento semantico `MAYOR.MENOR.FIX`.
 
+## [1.4.1] - 2026-12-13
+### Corregido
+- `start.sh` y `start.ps1` fuerzan un locale UTF-8 en Linux y macOS cuando el sistema usa POSIX/C, igual que el repo web.
+- Version del proyecto 1.4.1.
+
 ## [1.4.0] - 2026-12-13
 ### Agregado
 - Scripts `start.sh`, `start.ps1` y `start.bat`: preparan Java (reutilizan Amazon Corretto 21+ o descargan Corretto 21 a `~/.choucair/jdk/corretto-21`), ejecutan `clean test`, muestran el resumen y abren el reporte. Opciones `--tags`, `--env dev|qa`, `--no-open`, `--help`; `--headless` se acepta y se ignora con aviso.

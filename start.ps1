@@ -15,12 +15,22 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
 $Project = 'choucair-api-karate'
-$Version = '1.4.0'
+$Version = '1.4.1'
 
 if ($null -ne (Get-Variable -Name IsWindows -ErrorAction SilentlyContinue)) {
     $OnWindows = [bool]$IsWindows
 } else {
     $OnWindows = $true
+}
+
+# Locale UTF-8 (Linux/macOS): con un locale POSIX/C, Gradle falla al borrar reportes con tildes.
+if (-not $OnWindows) {
+    $loc = $env:LC_ALL
+    if (-not $loc) { $loc = $env:LC_CTYPE }
+    if (-not $loc) { $loc = $env:LANG }
+    if ("$loc" -notmatch '(?i)utf-?8') {
+        if ($IsMacOS) { $env:LC_ALL = 'en_US.UTF-8' } else { $env:LC_ALL = 'C.UTF-8' }
+    }
 }
 $OnMac = $false
 if ($null -ne (Get-Variable -Name IsMacOS -ErrorAction SilentlyContinue)) {
