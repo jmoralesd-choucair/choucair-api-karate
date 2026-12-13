@@ -1,10 +1,8 @@
 name: CI
 
+# Pipeline de ejecución manual: Actions > CI > Run workflow (ver README, sección
+# "Ejecutar el pipeline en GitHub (fork)"). No se dispara por push, PR ni cron.
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
     inputs:
       tags:
@@ -20,8 +18,6 @@ on:
           - dev
           - qa
         default: dev
-  schedule:
-    - cron: '0 11 * * *'
 
 permissions:
   contents: read
@@ -47,20 +43,22 @@ jobs:
       - name: Información del ambiente
         run: |
           java -version
-          ./gradlew --version
+          ./gradlew --version --no-daemon
           uname -a
 
       - name: Ejecutar pruebas
         env:
-          KARATE_ENV: ${{ inputs.environment || 'dev' }}
+          KARATE_ENV: ${{ inputs.environment }}
           KARATE_TAGS: ${{ inputs.tags }}
         run: |
-          ARGS=(-Dkarate.env="$KARATE_ENV")
-          if [ -n "$KARATE_TAGS" ]; then
-            ARGS+=("-Dkarate.options=--tags $KARATE_TAGS")
+          # Entradas vacías: sin tags se ejecuta todo; sin ambiente se usa dev.
+          KARATE_ENV="${KARATE_ENV:-dev}"
+          ARGS=(clean test --no-daemon "-Dkarate.env=${KARATE_ENV}")
+          if [ -n "${KARATE_TAGS}" ]; then
+            ARGS+=("-Dkarate.options=--tags ${KARATE_TAGS}")
           fi
-          echo "Ambiente: $KARATE_ENV | Tags: ${KARATE_TAGS:-todas}"
-          ./gradlew clean test --no-daemon "${ARGS[@]}"
+          echo "Ambiente: ${KARATE_ENV} | Tags: ${KARATE_TAGS:-todas}"
+          ./gradlew "${ARGS[@]}"
 
       - name: Publicar resumen
         if: always()
@@ -70,6 +68,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: karate-reports
+          name: karate-report
           path: build/karate-reports
           if-no-files-found: warn

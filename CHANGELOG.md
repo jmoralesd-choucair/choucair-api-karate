@@ -2,6 +2,13 @@
 
 Formato basado en versionamiento semantico `MAYOR.MENOR.FIX`.
 
+## [1.3.0] - 2026-12-13
+### Cambiado
+- Workflow `ci.yml`: unico disparador `workflow_dispatch` (se eliminan `push`, `pull_request` y `schedule`), pensado para ejecutarse desde un fork.
+- Entradas vacias seguras (`tags` vacio no genera argumentos, `environment` cae a `dev`), `--no-daemon` tambien en `--version` y artefacto renombrado a `karate-report`; validado con actionlint y shellcheck.
+- README: seccion "Ejecutar el pipeline en GitHub (fork)"; se retira el texto de ejecucion en push y diaria y se aclara que el badge refleja el repositorio original.
+- Version del proyecto 1.3.0.
+
 ## [1.2.0] - 2026-12-03
 ### Agregado
 - Seccion "Inicio rapido (3 pasos)" en el README (clonar, abrir en IntelliJ, ejecutar) y solucion de problemas.

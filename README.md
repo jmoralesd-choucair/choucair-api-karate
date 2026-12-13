@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/sebasmd-projects/choucair-api-karate/actions/workflows/ci.yml/badge.svg)](https://github.com/sebasmd-projects/choucair-api-karate/actions/workflows/ci.yml)
 
+> El badge refleja el estado del repositorio original; el pipeline se ejecuta solo de forma manual (ver [Ejecutar el pipeline en GitHub (fork)](#ejecutar-el-pipeline-en-github-fork)).
+
 Automatizacion de pruebas de API sobre [Restful-Booker](https://restful-booker.herokuapp.com) con **Karate**, **JUnit 5** y **Gradle**. Cubre los metodos GET, POST, PUT, PATCH y DELETE, ademas de escenarios negativos, validacion de codigos HTTP, de estructura (schemas) y de datos, con datos dinamicos y reutilizacion de features.
 
 ## Inicio rapido (3 pasos)
@@ -136,18 +138,21 @@ El reporte estandar de Gradle queda en `build/reports/tests/test/index.html`.
 
 ## Integracion continua
 
-El workflow [`ci.yml`](.github/workflows/ci.yml) se ejecuta en GitHub Actions (`ubuntu-latest`) con Corretto 21 en cada `push` y `pull_request` a `main`, de forma manual (`workflow_dispatch`) y a diario (cron). Publica un resumen en la pagina del run y sube `build/karate-reports` como artefacto `karate-reports`. Incluye un paso "Información del ambiente" (versiones de Java, Gradle y SO) y ejecuta Gradle con `--no-daemon`.
+El workflow [`ci.yml`](.github/workflows/ci.yml) se ejecuta en GitHub Actions (`ubuntu-latest`) con Corretto 21 **solo de forma manual** (`workflow_dispatch`): no se dispara con `push`, `pull_request` ni de forma programada. Publica un resumen en la pagina del run y sube `build/karate-reports` como artefacto `karate-report`. Incluye un paso "Información del ambiente" (versiones de Java, Gradle y SO) y ejecuta Gradle con `--no-daemon`.
 
-### Ejecucion manual con parametros
+### Ejecutar el pipeline en GitHub (fork)
 
-En GitHub: **Actions > CI > Run workflow**, con los parametros:
+1. **Fork**: en GitHub pulsa *Fork* sobre este repositorio y crea la copia en tu cuenta.
+2. **Habilitar workflows**: en tu fork abre la pestana **Actions** y pulsa **I understand my workflows, go ahead and enable them**.
+3. **Ejecutar**: elige el workflow **CI** en la lista izquierda, pulsa **Run workflow**, completa los parametros y confirma.
+4. **Reporte**: al terminar el run, descarga el artefacto **karate-report** (seccion *Artifacts* al final de la pagina del run), descomprimelo y abre `karate-summary.html`. El resumen de resultados aparece en la misma pagina del run.
+
+### Parametros
 
 | Parametro | Valores | Efecto |
 |---|---|---|
 | `tags` | vacio (todas), `@smoke`, `@delete`, ... | Se pasa como `-Dkarate.options="--tags ..."` solo si no esta vacio. |
 | `environment` | `dev` (defecto), `qa` | Se pasa como `-Dkarate.env=...`. |
-
-En `push`, `pull_request` y `schedule` se ejecutan todas las pruebas en `dev`.
 
 ## Cobertura
 
