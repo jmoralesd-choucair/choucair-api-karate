@@ -2,6 +2,15 @@
 
 Formato basado en versionamiento semantico `MAYOR.MENOR.FIX`.
 
+## [1.4.0] - 2026-12-13
+### Agregado
+- Scripts `start.sh`, `start.ps1` y `start.bat`: preparan Java (reutilizan Amazon Corretto 21+ o descargan Corretto 21 a `~/.choucair/jdk/corretto-21`), ejecutan `clean test`, muestran el resumen y abren el reporte. Opciones `--tags`, `--env dev|qa`, `--no-open`, `--help`; `--headless` se acepta y se ignora con aviso.
+- `.gitattributes` con `*.ps1` en CRLF; `start.sh` ejecutable.
+- `docs/evidencias/` con `resumen-ejecucion.txt` y capturas PNG del reporte Karate.
+### Cambiado
+- README: "Inicio rapido: un solo comando" (IntelliJ queda como alternativa) y seccion "Evidencias".
+- Version del proyecto 1.4.0.
+
 ## [1.3.0] - 2026-12-13
 ### Cambiado
 - Workflow `ci.yml`: unico disparador `workflow_dispatch` (se eliminan `push`, `pull_request` y `schedule`), pensado para ejecutarse desde un fork.

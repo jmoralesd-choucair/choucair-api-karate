@@ -1,0 +1,26 @@
+Resumen de ejecucion - choucair-api-karate 1.4.0
+================================================
+Fecha:        2026-12-13 20:01 (hora local del contenedor)
+Comando:      ./start.sh --no-open   (ambiente por defecto: dev)
+Ambiente:     dev  (https://restful-booker.herokuapp.com)
+
+Versiones
+  Java:       OpenJDK 21.0.13.1 (Amazon Corretto 21.0.13.1.2)
+  Gradle:     9.3.1 (wrapper)
+  Karate:     1.5.2 (karate-junit5)
+  JUnit:      5.11.4
+
+Resultado (ambiente dev)
+  Features:   6 aprobadas, 0 fallidas
+  Escenarios: 33 aprobados, 0 fallidos
+  Tiempo:     27 s en total (build incluido); 9,2 s de ejecucion de pruebas con 4 hilos
+
+Detalle por feature
+  auth.feature              4 aprobados, 0 fallidos
+  booking-lifecycle.feature 1 aprobado,  0 fallidos
+  create-booking.feature    8 aprobados, 0 fallidos
+  delete-booking.feature    4 aprobados, 0 fallidos
+  get-booking.feature       6 aprobados, 0 fallidos
+  update-booking.feature   10 aprobados, 0 fallidos
+
+Capturas: karate-summary.png, booking-lifecycle.png
