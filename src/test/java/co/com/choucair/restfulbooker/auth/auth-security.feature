@@ -101,12 +101,26 @@ Feature: Seguridad - POST /auth con entradas maliciosas y endpoints protegidos
       | Bearer inventado              | Bearer abc.def.ghi             |
 
   @regression
-  Scenario: Identificador con inyeccion no provoca errores del servidor
-    Given path 'booking', "1' OR '1'='1"
+  Scenario: Identificador con inyeccion no expone otras reservas ni provoca errores del servidor
+    # El servicio solo toma el numero inicial del id: "<id>' OR '1'='1" devuelve unicamente esa reserva.
+    # Se crea una reserva propia para no depender del estado del servicio publico compartido.
+    * def reserva = call read('classpath:co/com/choucair/restfulbooker/common/create-booking.feature')
+    Given url baseUrl
+    And path 'booking', reserva.bookingId + "' OR '1'='1"
     And header Accept = 'application/json'
     When method get
     Then assert responseStatus < 500
-    And status 404
+    And status 200
+    And match response == reserva.created
+    # Con un id inexistente o no numerico la inyeccion no devuelve datos
+    Given path 'booking', "999999999' OR '1'='1"
+    And header Accept = 'application/json'
+    When method get
+    Then status 404
+    Given path 'booking', "abc' OR '1'='1"
+    And header Accept = 'application/json'
+    When method get
+    Then status 404
 
   @regression
   Scenario: La API devuelve JSON y el texto XSS tal cual en firstname (no sanitiza)

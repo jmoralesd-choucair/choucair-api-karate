@@ -21,7 +21,7 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
 $Project = 'choucair-api-karate'
-$Version = '1.5.0'
+$Version = '1.5.1'
 
 if ($null -ne (Get-Variable -Name IsWindows -ErrorAction SilentlyContinue)) {
     $OnWindows = [bool]$IsWindows

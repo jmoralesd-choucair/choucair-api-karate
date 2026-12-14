@@ -4,7 +4,7 @@
 #                 [--sin-preguntas] [--no-open] [--help]
 
 PROJECT="choucair-api-karate"
-VERSION="1.5.0"
+VERSION="1.5.1"
 CACHE_DIR="${HOME:-/tmp}/.choucair/jdk/corretto-21"
 
 # Locale UTF-8: con un locale POSIX/C, Gradle falla al borrar reportes con tildes en el nombre.

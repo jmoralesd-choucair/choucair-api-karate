@@ -215,7 +215,7 @@ Control de acceso en `PUT`, `PATCH` y `DELETE /booking/{id}` (se complementan lo
 
 - Cookie `token` con inyeccion SQL (`' OR 1=1 --`, `admin'--`), con `<script>alert(1)</script>` y vacio: **403**, y un `GET` posterior confirma que la reserva no cambio ni se elimino.
 - Cabecera `Authorization` invalida (`Basic` con credenciales falsas, `Bearer` inventado): **403** y la reserva se conserva.
-- Identificador con inyeccion en la ruta (`/booking/1' OR '1'='1`): **404**, no 5xx.
+- Identificador con inyeccion en la ruta (`/booking/{id}' OR '1'='1`): el servicio solo lee el numero inicial, asi que devuelve **200 solo con esa reserva** (no expone otras); con un id inexistente o no numerico responde **404**. Nunca 5xx. La prueba crea su propia reserva para no depender del estado del servicio publico.
 
 Respuesta con XSS almacenado: se crea una reserva con `firstname = <script>alert('xss')</script>` y `lastname = <img src=x onerror=alert(1)>`. `GET /booking/{id}` responde `application/json` (tambien con `Accept: text/html`, nunca `text/html`) y devuelve el texto tal cual.
 
@@ -259,7 +259,7 @@ El workflow [`ci.yml`](.github/workflows/ci.yml) se ejecuta en GitHub Actions (`
 |---|---|---|---|
 | POST | `/auth` | 200, token generado (`#string`); credenciales invalidas devuelven `Bad credentials` (Scenario Outline) | `auth.feature` |
 | Seguridad | `POST /auth` con SQLi, XSS, NoSQL, caracteres especiales, unicode, vacios, texto largo y tipos incorrectos | sin `token`, sin 5xx, `application/json`; JSON mal formado 400; cuerpo de 200 KB 413 | `auth-security.feature` |
-| Seguridad | PUT, PATCH y DELETE con token inyectado, vacio o `Authorization` invalida; id con inyeccion | 403 (404 para el id) y la reserva no cambia | `auth-security.feature` |
+| Seguridad | PUT, PATCH y DELETE con token inyectado, vacio o `Authorization` invalida; id con inyeccion | 403 y la reserva no cambia; el id inyectado solo devuelve su propia reserva (404 si no existe) | `auth-security.feature` |
 | Seguridad | XSS almacenado en `firstname` y `lastname` | `application/json` con el texto literal (la API no sanitiza) | `auth-security.feature` |
 | GET | `/booking` | 200, lista con schema `booking-ids-schema.json` | `get-booking.feature` |
 | GET | `/booking?firstname=` | 200, contiene el id de la reserva creada; filtro sin coincidencias devuelve `[]` | `get-booking.feature` |

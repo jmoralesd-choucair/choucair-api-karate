@@ -2,6 +2,11 @@
 
 Formato basado en versionamiento semantico `MAYOR.MENOR.FIX`.
 
+## [1.5.1] - 2026-12-14
+### Corregido
+- Escenario de id con inyeccion en la ruta: crea su propia reserva y valida que `/booking/{id}' OR '1'='1` devuelve solo esa reserva (el servicio lee el numero inicial del id) y que con un id inexistente o no numerico responde 404. Antes dependia de que la reserva 1 no existiera en el servicio publico compartido.
+- README: comportamiento real del id con inyeccion. Version del proyecto 1.5.1.
+
 ## [1.5.0] - 2026-12-14
 ### Agregado
 - `auth/auth-security.feature` (`@security`, 39 escenarios): `POST /auth` con SQLi, XSS, NoSQL, caracteres especiales, unicode, vacios, solo espacios, texto largo y tipos incorrectos (payloads en `data/auth-payloads.json`); JSON mal formado (400) y cuerpo de 200 KB (413); PUT, PATCH y DELETE con token inyectado, vacio o cabecera `Authorization` invalida (403); id con inyeccion (404); respuesta `application/json` con XSS almacenado en `firstname`. Ningun payload dio 5xx.
