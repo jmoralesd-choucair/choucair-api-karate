@@ -1,10 +1,16 @@
-# Inicio rapido: prepara Java, ejecuta las pruebas Karate y abre el reporte.
-# Uso: .\start.ps1 [-Tags "<expresion>"] [-Env dev|qa] [-Headless] [-NoOpen] [-Help]
-# Tambien acepta la forma --tags, --env, --headless, --no-open, --help (la usa start.bat).
+﻿# Inicio rapido: prepara Java, ejecuta las pruebas Karate y abre el reporte.
+# Uso: .\start.ps1 [-Tags "<expresion>"] [-Env dev|qa] [-Headless] [-Paralelo|-Secuencial] [-Hilos N]
+#                  [-SinPreguntas] [-NoOpen] [-Help]
+# Tambien acepta la forma --tags, --env, --headless, --paralelo, --secuencial, --hilos, --sin-preguntas, -y,
+# --no-open, --help (la usa start.bat).
 param(
     [string]$Tags = '',
     [string]$Env = 'dev',
     [switch]$Headless,
+    [Alias('Parallel')][switch]$Paralelo,
+    [switch]$Secuencial,
+    [Alias('Threads')][string]$Hilos = '',
+    [Alias('Yes')][switch]$SinPreguntas,
     [switch]$NoOpen,
     [switch]$Help,
     [Parameter(ValueFromRemainingArguments = $true)]
@@ -15,7 +21,7 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
 $Project = 'choucair-api-karate'
-$Version = '1.4.1'
+$Version = '1.5.0'
 
 if ($null -ne (Get-Variable -Name IsWindows -ErrorAction SilentlyContinue)) {
     $OnWindows = [bool]$IsWindows
@@ -47,10 +53,17 @@ Opciones:
   -Tags "<expresion>"   Filtra por tags de Karate (ej. -Tags "@smoke" o "@post,@put").
   -Env dev|qa           Ambiente de ejecucion (por defecto: dev).
   -Headless             No aplica en este proyecto (API): se acepta y se ignora con aviso.
+  -Paralelo             Ejecuta los escenarios en paralelo (por defecto 4 hilos). Alias: -Parallel.
+  -Secuencial           Ejecuta con un solo hilo (-Dkarate.threads=1).
+  -Hilos N              Numero de hilos (1 a 16). Con N=1 equivale a -Secuencial. Alias: -Threads.
+  -SinPreguntas         No hace preguntas interactivas; usa los valores por defecto (paralelo con 4 hilos). Alias: -Yes.
   -NoOpen               No abrir el reporte al terminar.
   -Help                 Muestra esta ayuda.
 
-Tambien se aceptan --tags, --env, --headless, --no-open y --help.
+Tambien se aceptan --tags, --env, --headless, --paralelo (--parallel), --secuencial, --hilos N (--threads N),
+--sin-preguntas (-y, --yes), --no-open y --help.
+Si la sesion es interactiva y no se indica -SinPreguntas, pregunta si se ejecuta en paralelo y con cuantos hilos
+(cada pregunta se omite si ya se indico su opcion).
 Requiere solo Git. Si no hay Amazon Corretto 21+ (el que exige el toolchain de Gradle) se descarga Amazon Corretto 21 a
 %USERPROFILE%\.choucair\jdk\corretto-21 (sin permisos de administrador).
 El codigo de salida es el de Gradle.
@@ -75,6 +88,14 @@ while ($i -lt $list.Count) {
         }
         '^--env=' { $Env = $a.Substring(6); $i += 1; continue }
         '^--headless$' { $Headless = [switch]$true; $i += 1; continue }
+        '^(--paralelo|--parallel)$' { $Paralelo = [switch]$true; $i += 1; continue }
+        '^--secuencial$' { $Secuencial = [switch]$true; $i += 1; continue }
+        '^(--hilos|--threads)$' {
+            if ($i + 1 -ge $list.Count) { [Console]::Error.WriteLine("Error: $a requiere un numero entre 1 y 16."); exit 2 }
+            $Hilos = $list[$i + 1]; $i += 2; continue
+        }
+        '^(--hilos|--threads)=' { $Hilos = $a.Substring($a.IndexOf('=') + 1); $i += 1; continue }
+        '^(--sin-preguntas|-y|--yes)$' { $SinPreguntas = [switch]$true; $i += 1; continue }
         '^--no-open$' { $NoOpen = [switch]$true; $i += 1; continue }
         '^(--help|-h|/\?)$' { $Help = [switch]$true; $i += 1; continue }
         default {
@@ -93,6 +114,78 @@ if ($Env -ne 'dev' -and $Env -ne 'qa') {
 }
 if ($Headless) {
     Write-Host 'Aviso: --headless no aplica en este proyecto (pruebas de API); se ignora.'
+}
+
+# ---- Paralelo e hilos ---------------------------------------------------
+$HilosDefecto = 4
+function Test-Hilos([string]$Valor) {
+    if ($Valor -notmatch '^\d{1,2}$') { return $false }
+    $n = [int]$Valor
+    return ($n -ge 1 -and $n -le 16)
+}
+
+$HilosIndicados = ($Hilos -ne '')
+if ($HilosIndicados -and -not (Test-Hilos $Hilos)) {
+    [Console]::Error.WriteLine("Error: --hilos debe ser un entero entre 1 y 16 (recibido '$Hilos').")
+    exit 2
+}
+$ParaleloDecidido = $false
+$EsParalelo = $true
+if ($Secuencial) {
+    $ParaleloDecidido = $true; $EsParalelo = $false
+    if ($HilosIndicados -and [int]$Hilos -gt 1) {
+        Write-Host "Aviso: --secuencial prevalece sobre --hilos $Hilos; se usa 1 hilo."
+    }
+    $Hilos = '1'; $HilosIndicados = $true
+} elseif ($Paralelo) {
+    $ParaleloDecidido = $true
+} elseif ($HilosIndicados) {
+    $ParaleloDecidido = $true
+    if ([int]$Hilos -le 1) { $EsParalelo = $false }
+}
+
+$Interactivo = $false
+if ((-not $SinPreguntas) -and ($Host.Name -eq 'ConsoleHost') -and `
+    (-not [Console]::IsInputRedirected) -and (-not [Console]::IsOutputRedirected)) {
+    $Interactivo = $true
+}
+
+function Read-SiNo([string]$Texto, [bool]$Defecto) {
+    while ($true) {
+        $resp = (Read-Host $Texto)
+        if ($null -eq $resp) { $resp = '' }
+        $resp = $resp.Trim().ToLowerInvariant()
+        if ($resp -eq '') { return $Defecto }
+        if ($resp -in @('s', 'si', 'sí', 'y', 'yes')) { return $true }
+        if ($resp -in @('n', 'no')) { return $false }
+        Write-Host 'Respuesta no valida: escribe s o n.'
+    }
+}
+
+if ($Interactivo -and -not $ParaleloDecidido) {
+    $EsParalelo = Read-SiNo '¿Ejecutar en paralelo? [S/n]' $true
+}
+if ($EsParalelo) {
+    if (-not $HilosIndicados -and $Interactivo) {
+        while ($true) {
+            $resp = (Read-Host "¿Cuántos hilos? [$HilosDefecto]")
+            if ($null -eq $resp) { $resp = '' }
+            $resp = $resp.Trim()
+            if ($resp -eq '') { $resp = "$HilosDefecto" }
+            if (Test-Hilos $resp) { $Hilos = $resp; $HilosIndicados = $true; break }
+            Write-Host 'Valor no valido: escribe un entero entre 1 y 16.'
+        }
+    }
+    if (-not $HilosIndicados) { $Hilos = "$HilosDefecto" }
+    if ([int]$Hilos -le 1) { $EsParalelo = $false; $Hilos = '1' }
+} else {
+    $Hilos = '1'
+}
+$HilosNum = [int]$Hilos
+if ($EsParalelo) {
+    Write-Host "Configuración: headless=No, paralelo=Sí ($HilosNum hilos)"
+} else {
+    Write-Host 'Configuración: headless=No, paralelo=No'
 }
 
 if ($PSVersionTable.PSVersion.Major -lt 6) {
@@ -209,11 +302,11 @@ if (-not $JavaFound) {
 # ---- Gradle -----------------------------------------------------------
 if ($OnWindows) { $Gradlew = Join-Path $Root 'gradlew.bat' } else { $Gradlew = Join-Path $Root 'gradlew' }
 
-$GArgs = @('clean', 'test', '--no-daemon', "-Dkarate.env=$Env")
+$GArgs = @('clean', 'test', '--no-daemon', "-Dkarate.env=$Env", "-Dkarate.threads=$HilosNum")
 if ($Tags) { $GArgs += "-Dkarate.options=--tags $Tags" }
 $tagInfo = ''
 if ($Tags) { $tagInfo = " | Tags: $Tags" }
-Write-Host "[Gradle] Ambiente: $Env$tagInfo"
+Write-Host "[Gradle] Ambiente: $Env | Hilos: $HilosNum$tagInfo"
 
 $sw = [Diagnostics.Stopwatch]::StartNew()
 $ErrorActionPreference = 'Continue'

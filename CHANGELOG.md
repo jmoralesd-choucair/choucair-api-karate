@@ -2,6 +2,16 @@
 
 Formato basado en versionamiento semantico `MAYOR.MENOR.FIX`.
 
+## [1.5.0] - 2026-12-14
+### Agregado
+- `auth/auth-security.feature` (`@security`, 39 escenarios): `POST /auth` con SQLi, XSS, NoSQL, caracteres especiales, unicode, vacios, solo espacios, texto largo y tipos incorrectos (payloads en `data/auth-payloads.json`); JSON mal formado (400) y cuerpo de 200 KB (413); PUT, PATCH y DELETE con token inyectado, vacio o cabecera `Authorization` invalida (403); id con inyeccion (404); respuesta `application/json` con XSS almacenado en `firstname`. Ningun payload dio 5xx.
+- `start.sh`, `start.ps1` y `start.bat`: pregunta interactiva de paralelo y numero de hilos (4 por defecto) y flags `--paralelo` (`--parallel`), `--secuencial`, `--hilos N` (`--threads N`) y `--sin-preguntas` (`-y`, `--yes`); paralelo=No ejecuta `-Dkarate.threads=1`. Imprime la linea `Configuración: ...`.
+- Configuraciones IntelliJ "Ejecutar pruebas @security" y "Ejecutar secuencial (1 hilo)".
+### Cambiado
+- `start.ps1` se guarda con BOM UTF-8 para que Windows PowerShell 5.1 lea los textos con tildes.
+- README con enfoque principal Windows (CMD y PowerShell), secciones "Pruebas de seguridad" y "Ejecucion en paralelo", y cobertura actualizada (72 escenarios).
+- Version del proyecto 1.5.0.
+
 ## [1.4.1] - 2026-12-13
 ### Corregido
 - `start.sh` y `start.ps1` fuerzan un locale UTF-8 en Linux y macOS cuando el sistema usa POSIX/C, igual que el repo web.

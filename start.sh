@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Inicio rapido: prepara Java, ejecuta las pruebas Karate y abre el reporte.
-# Uso: ./start.sh [--tags "<expresion>"] [--env dev|qa] [--headless] [--no-open] [--help]
+# Uso: ./start.sh [--tags "<expresion>"] [--env dev|qa] [--headless] [--paralelo|--secuencial] [--hilos N]
+#                 [--sin-preguntas] [--no-open] [--help]
 
 PROJECT="choucair-api-karate"
-VERSION="1.4.1"
+VERSION="1.5.0"
 CACHE_DIR="${HOME:-/tmp}/.choucair/jdk/corretto-21"
 
 # Locale UTF-8: con un locale POSIX/C, Gradle falla al borrar reportes con tildes en el nombre.
@@ -15,6 +16,10 @@ esac
 TAGS=""
 ENV_NAME="dev"
 NO_OPEN=0
+PARALELO=""        # 1 = paralelo, 0 = secuencial, vacio = sin decidir (se pregunta o se usa el valor por defecto)
+HILOS=""
+HILOS_DEFECTO=4
+SIN_PREGUNTAS=0
 
 uso() {
   cat <<USO
@@ -26,8 +31,18 @@ Opciones:
   --tags "<expresion>"  Filtra por tags de Karate (ej. --tags "@smoke" o "@post,@put").
   --env dev|qa          Ambiente de ejecucion (por defecto: dev).
   --headless            No aplica en este proyecto (API): se acepta y se ignora con aviso.
+  --paralelo, --parallel
+                        Ejecuta los escenarios en paralelo (por defecto 4 hilos).
+  --secuencial          Ejecuta con un solo hilo (-Dkarate.threads=1).
+  --hilos N, --threads N
+                        Numero de hilos (1 a 16). Con N=1 equivale a --secuencial.
+  --sin-preguntas, -y, --yes
+                        No hace preguntas interactivas; usa los valores por defecto (paralelo con 4 hilos).
   --no-open             No abrir el reporte al terminar.
   --help                Muestra esta ayuda.
+
+Si la sesion es interactiva y no se indica --sin-preguntas, pregunta si se ejecuta en paralelo y con cuantos hilos
+(cada pregunta se omite si ya se indico su opcion).
 
 Requiere solo Git. Si no hay Amazon Corretto 21+ (el que exige el toolchain de Gradle) se descarga Amazon Corretto 21 a
 ~/.choucair/jdk/corretto-21 (sin sudo). El codigo de salida es el de Gradle.
@@ -47,6 +62,13 @@ while [ $# -gt 0 ]; do
     --headless)
       echo "Aviso: --headless no aplica en este proyecto (pruebas de API); se ignora."
       shift ;;
+    --paralelo|--parallel) PARALELO=1; shift ;;
+    --secuencial) PARALELO=0; shift ;;
+    --hilos|--threads)
+      if [ $# -lt 2 ]; then echo "Error: $1 requiere un numero entre 1 y 16." >&2; exit 2; fi
+      HILOS="$2"; shift 2 ;;
+    --hilos=*|--threads=*) HILOS="${1#*=}"; shift ;;
+    --sin-preguntas|-y|--yes) SIN_PREGUNTAS=1; shift ;;
     --no-open) NO_OPEN=1; shift ;;
     --help|-h) uso; exit 0 ;;
     *) echo "Error: opcion desconocida '$1'." >&2; echo >&2; uso >&2; exit 2 ;;
@@ -58,12 +80,80 @@ case "$ENV_NAME" in
   *) echo "Error: --env debe ser dev o qa (recibido '$ENV_NAME')." >&2; exit 2 ;;
 esac
 
+es_hilos_valido() {
+  case "$1" in
+    ''|*[!0-9]*) return 1 ;;
+  esac
+  [ "${#1}" -le 2 ] && [ "$1" -ge 1 ] && [ "$1" -le 16 ]
+}
+
+if [ -n "$HILOS" ] && ! es_hilos_valido "$HILOS"; then
+  echo "Error: --hilos debe ser un entero entre 1 y 16 (recibido '$HILOS')." >&2; exit 2
+fi
+if [ "$PARALELO" = "0" ] && [ -n "$HILOS" ] && [ "$HILOS" -gt 1 ]; then
+  echo "Aviso: --secuencial prevalece sobre --hilos $HILOS; se usa 1 hilo."
+  HILOS=1
+fi
+if [ -z "$PARALELO" ] && [ -n "$HILOS" ]; then
+  if [ "$HILOS" -gt 1 ]; then PARALELO=1; else PARALELO=0; fi
+fi
+
 cd "$(dirname "$0")" || exit 1
 ROOT="$(pwd)"
 
 echo "=============================================="
 echo " $PROJECT v$VERSION"
 echo "=============================================="
+
+# ---- Preguntas interactivas ---------------------------------------------
+# Respuesta s/si/y/yes -> 0, n/no -> 1. Enter = valor por defecto ($2: s o n). Repite si no es valida.
+preguntar_si_no() {
+  local texto="$1" defecto="$2" resp
+  while true; do
+    printf '%s ' "$texto"
+    IFS= read -r resp || resp=""
+    resp="$(printf '%s' "$resp" | tr '[:upper:]' '[:lower:]')"
+    [ -z "$resp" ] && resp="$defecto"
+    case "$resp" in
+      s|si|sí|y|yes) return 0 ;;
+      n|no) return 1 ;;
+      *) echo "Respuesta no valida: escribe s o n." ;;
+    esac
+  done
+}
+
+preguntar_hilos() {
+  local resp
+  while true; do
+    printf '¿Cuántos hilos? [%s] ' "$HILOS_DEFECTO"
+    IFS= read -r resp || resp=""
+    [ -z "$resp" ] && resp="$HILOS_DEFECTO"
+    if es_hilos_valido "$resp"; then HILOS="$resp"; return 0; fi
+    echo "Valor no valido: escribe un entero entre 1 y 16."
+  done
+}
+
+INTERACTIVO=0
+if [ "$SIN_PREGUNTAS" -eq 0 ] && [ -t 0 ] && [ -t 1 ]; then INTERACTIVO=1; fi
+
+if [ "$INTERACTIVO" -eq 1 ] && [ -z "$PARALELO" ]; then
+  if preguntar_si_no "¿Ejecutar en paralelo? [S/n]" "s"; then PARALELO=1; else PARALELO=0; fi
+fi
+if [ -z "$PARALELO" ]; then PARALELO=1; fi    # sin preguntas: por defecto 4 hilos, como hoy
+
+if [ "$PARALELO" -eq 1 ]; then
+  if [ -z "$HILOS" ] && [ "$INTERACTIVO" -eq 1 ]; then preguntar_hilos; fi
+  if [ -z "$HILOS" ]; then HILOS="$HILOS_DEFECTO"; fi
+  if [ "$HILOS" -le 1 ]; then PARALELO=0; HILOS=1; fi
+else
+  HILOS=1
+fi
+
+if [ "$PARALELO" -eq 1 ]; then
+  echo "Configuración: headless=No, paralelo=Sí ($HILOS hilos)"
+else
+  echo "Configuración: headless=No, paralelo=No"
+fi
 
 # ---- Java -------------------------------------------------------------
 java_major() {
@@ -154,8 +244,8 @@ fi
 # ---- Gradle -----------------------------------------------------------
 [ -x "$ROOT/gradlew" ] || chmod +x "$ROOT/gradlew" 2>/dev/null
 
-echo "[Gradle] Ambiente: $ENV_NAME${TAGS:+ | Tags: $TAGS}"
-set -- clean test --no-daemon "-Dkarate.env=$ENV_NAME"
+echo "[Gradle] Ambiente: $ENV_NAME | Hilos: $HILOS${TAGS:+ | Tags: $TAGS}"
+set -- clean test --no-daemon "-Dkarate.env=$ENV_NAME" "-Dkarate.threads=$HILOS"
 if [ -n "$TAGS" ]; then
   set -- "$@" "-Dkarate.options=--tags $TAGS"
 fi

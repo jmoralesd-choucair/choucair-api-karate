@@ -1,0 +1,143 @@
+[
+  {
+    "caso": "SQLi clasica en usuario",
+    "usuario": "' OR '1'='1' --",
+    "clave": "password123"
+  },
+  {
+    "caso": "SQLi comentario en usuario",
+    "usuario": "admin'--",
+    "clave": "password123"
+  },
+  {
+    "caso": "SQLi comillas dobles en usuario",
+    "usuario": "\" OR \"\"=\"",
+    "clave": "password123"
+  },
+  {
+    "caso": "SQLi DROP TABLE en usuario",
+    "usuario": "'; DROP TABLE users; --",
+    "clave": "password123"
+  },
+  {
+    "caso": "SQLi UNION en usuario",
+    "usuario": "' UNION SELECT 1,2,3 --",
+    "clave": "password123"
+  },
+  {
+    "caso": "SQLi en clave con usuario valido",
+    "usuario": "admin",
+    "clave": "' OR '1'='1"
+  },
+  {
+    "caso": "SQLi en usuario y clave",
+    "usuario": "' OR 1=1 --",
+    "clave": "' OR 1=1 --"
+  },
+  {
+    "caso": "XSS script en usuario",
+    "usuario": "<script>alert('xss')</script>",
+    "clave": "password123"
+  },
+  {
+    "caso": "XSS img onerror en clave",
+    "usuario": "admin",
+    "clave": "<img src=x onerror=alert(1)>"
+  },
+  {
+    "caso": "XSS javascript URI en usuario",
+    "usuario": "javascript:alert(1)",
+    "clave": "javascript:alert(1)"
+  },
+  {
+    "caso": "Caracteres especiales",
+    "usuario": "!@#$%^&*()_+{}[]:;\"'<>,.?/~\\|",
+    "clave": "!@#$%^&*()_+{}[]:;\"'<>,.?/~\\|"
+  },
+  {
+    "caso": "Unicode y emoji",
+    "usuario": "ñandú 😀 中文",
+    "clave": "contraseña 😀 中文"
+  },
+  {
+    "caso": "Cadenas vacias",
+    "usuario": "",
+    "clave": ""
+  },
+  {
+    "caso": "Solo espacios",
+    "usuario": "   ",
+    "clave": "   "
+  },
+  {
+    "caso": "Usuario vacio con clave valida",
+    "usuario": "",
+    "clave": "password123"
+  },
+  {
+    "caso": "Clave vacia con usuario valido",
+    "usuario": "admin",
+    "clave": ""
+  },
+  {
+    "caso": "Texto muy largo en usuario y clave",
+    "usuario": "<texto de 5000 caracteres>",
+    "clave": "<texto de 5000 caracteres>"
+  },
+  {
+    "caso": "Inyeccion NoSQL en usuario y clave",
+    "usuario": {
+      "$ne": null
+    },
+    "clave": {
+      "$ne": null
+    }
+  },
+  {
+    "caso": "Inyeccion NoSQL solo en clave con usuario valido",
+    "usuario": "admin",
+    "clave": {
+      "$ne": null
+    }
+  },
+  {
+    "caso": "Numeros en usuario y clave",
+    "usuario": 123,
+    "clave": 456
+  },
+  {
+    "caso": "Booleanos en usuario y clave",
+    "usuario": true,
+    "clave": false
+  },
+  {
+    "caso": "Null en usuario y clave",
+    "usuario": null,
+    "clave": null
+  },
+  {
+    "caso": "Arreglo en usuario y clave",
+    "usuario": [
+      "admin"
+    ],
+    "clave": [
+      "password123"
+    ]
+  },
+  {
+    "caso": "Arreglo con la clave valida",
+    "usuario": "admin",
+    "clave": [
+      "password123"
+    ]
+  },
+  {
+    "caso": "Objeto en usuario y clave",
+    "usuario": {
+      "a": 1
+    },
+    "clave": {
+      "b": 2
+    }
+  }
+]
